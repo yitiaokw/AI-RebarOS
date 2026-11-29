@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>智能钢筋开单系统</title>
+    <style>
+        :root { --text: #2c2c2c; }
+        
+        body { margin: 0; padding: 20px; min-height: 100vh; box-sizing: border-box; background-color: #f7f3e8; background-image: url("data:image/svg+xml,%3Csvg width='150' height='150' xmlns='http://www.w3.org/2000/svg'%3E%3Ctext x='10' y='100' fill='%23000000' fill-opacity='0.035' font-size='24' font-style='italic' font-weight='900' font-family='Arial, sans-serif' transform='rotate(-30 75 75)'%3ESTEEL%3C/text%3E%3C/svg%3E"); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--text); }
+
+        .layout-container { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 450px; margin: 10vh auto 0; transition: all 0.5s ease-in-out; }
+        .layout-container.has-results { max-width: 1100px; margin-top: 3vh; flex-direction: row; align-items: flex-start; gap: 30px; }
+
+        .left-panel { width: 100%; display: flex; flex-direction: column; gap: 15px; }
+        .layout-container.has-results .left-panel { width: 40%; position: sticky; top: 20px; }
+
+        .right-panel { width: 100%; display: none; flex-direction: column; gap: 20px; }
+        .layout-container.has-results .right-panel { display: flex; width: 60%; }
+
+        .sketch-card { background: white; border: 2px solid #2c2c2c; border-radius: 12px; padding: 30px; box-shadow: 4px 4px 15px rgba(0,0,0,0.06); text-align: center; }
+        .logo-img { width: 90px; margin-bottom: 10px; }
+        .sketch-card h2 { font-size: 22px; margin: 0 0 20px 0; letter-spacing: 2px; font-weight: 800; }
+
+        /* 大一统模式选择器 */
+        .mode-selector { width: 100%; margin-bottom: 15px; padding: 12px; border: 2px solid #e5e7eb; border-radius: 8px; font-size: 14px; font-weight: bold; color: #4a4a4a; outline: none; cursor: pointer; text-align: center; background: #f8fafc; }
+        .mode-selector:focus { border-color: #2c2c2c; }
+
+        .upload-btn { background: transparent; border: 2px solid #2c2c2c; border-radius: 8px; padding: 15px; font-weight: 900; font-size: 16px; color: #2c2c2c; width: 100%; display: block; cursor: pointer; transition: all 0.2s; box-sizing: border-box; }
+        .upload-btn:active { background: #2c2c2c; color: white; transform: scale(0.98); }
+        #imageInput { display: none; }
+
+        .steel-tag { font-size: 22px; font-weight: 900; letter-spacing: 3px; font-family: 'Arial Black', Impact, sans-serif; text-align: center; margin-top: 15px; width: 100%; }
+
+        .preview-container { display: flex; flex-direction: column; gap: 15px; margin-top: 10px; }
+        .preview-container img { width: 100%; height: auto; border-radius: 12px; border: 2px solid rgba(44,44,44,0.1); box-shadow: 0 5px 15px rgba(0,0,0,0.08); }
+        .loading { text-align: center; color: #8b7355; font-size: 16px; display: none; padding: 20px 0; font-weight: 800; }
+
+        .card { background: rgba(255, 255, 255, 0.95); border: 1px solid rgba(44, 44, 44, 0.2); border-radius: 12px; padding: 25px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; text-align: center; table-layout: fixed; }
+        th { background-color: rgba(44, 44, 44, 0.05); font-weight: 600; padding: 10px 1px; border-bottom: 2px solid #2c2c2c; }
+        th:nth-child(1) { width: 16%; } th:nth-child(2) { width: 20%; } th:nth-child(3) { width: 18%; } th:nth-child(4) { width: 14%; } th:nth-child(5) { width: 22%; } th:nth-child(6) { width: 10%; }
+        td { padding: 8px 1px; border-bottom: 1px dashed rgba(44, 44, 44, 0.15); }
+        
+        .export-btn { display: block; width: 100%; padding: 18px 0; background: #2c2c2c; color: white; text-align: center; border-radius: 10px; font-weight: bold; font-size: 16px; margin-top: 25px; border: none; cursor: pointer; }
+        .add-btn { display: block; width: 100%; padding: 12px 0; background: transparent; text-align: center; border-radius: 8px; font-weight: bold; font-size: 14px; margin: 10px 0; border: 1px dashed #2c2c2c; cursor: pointer; }
+        
+        .edit-input { width: 100%; box-sizing: border-box; text-align: center; border: 1px solid transparent; background: transparent; font-size: 15px; font-weight: bold; padding: 8px 1px; border-radius: 4px; }
+        .edit-input:focus { border: 1px solid #2c2c2c; background: white; outline: none; }
+        .unknown-spec { color: #ef4444; }
+        .del-btn { background: none; border: none; color: #ef4444; font-size: 16px; cursor: pointer; font-weight: bold; }
+        
+        .summary-box { background: rgba(44, 44, 44, 0.03); border: 1px solid rgba(44,44,44,0.1); border-radius: 10px; padding: 20px; margin-top: 20px; display: none; }
+        .summary-box h4 { margin: 0 0 15px 0; font-size: 16px; }
+        .summary-box ul { list-style: none; padding: 0; margin: 0; font-size: 15px; line-height: 1.8; }
+        .summary-box hr { border: 0; border-top: 1px dashed #2c2c2c; margin: 15px 0; opacity: 0.2; }
+
+        /* 人工切割模态框 UI */
+        #cropModal { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.85); z-index: 9999; display: none; flex-direction: column; align-items: center; justify-content: center; }
+        .crop-header { color: white; text-align: center; margin-bottom: 15px; }
+        .crop-header h3 { margin: 0 0 5px 0; font-size: 18px; }
+        .crop-header p { margin: 0; font-size: 13px; color: #cbd5e1; }
+        .crop-area { position: relative; width: 90%; max-width: 500px; background: #000; overflow: hidden; border: 2px solid white; border-radius: 8px; }
+        .crop-area img { width: 100%; display: block; user-select: none; -webkit-user-drag: none; }
+        .split-line { position: absolute; top: 0; bottom: 0; width: 4px; background: #ef4444; cursor: ew-resize; z-index: 10; box-shadow: 0 0 5px rgba(239, 68, 68, 0.8); }
+        .split-line::after { content: '||'; position: absolute; top: 50%; left: -8px; width: 20px; height: 30px; background: #ef4444; color: white; display: flex; align-items: center; justify-content: center; border-radius: 4px; font-size: 12px; transform: translateY(-50%); font-weight: bold; }
+        .crop-footer { margin-top: 20px; display: flex; gap: 15px; }
+        .crop-btn { padding: 12px 25px; border-radius: 8px; font-weight: bold; border: none; cursor: pointer; font-size: 15px; }
+        .btn-confirm { background: #10b981; color: white; }
+        .btn-cancel { background: #64748b; color: white; }
+    </style>
+</head>
+<body>
+
+    <div class="layout-container" id="layoutContainer">
+        <div class="left-panel">
+            <div class="sketch-card">
+                <img src="/logo3.png" alt="Logo" class="logo-img" onerror="this.style.display='none'">
+                <h2>智能开单系统</h2>
+                
+                <!-- 精简为大一统双轨机制 -->
+                <select id="scanMode" class="mode-selector">
+                    <option value="manual">多列全图</option>
+                    <option value="single">单列局部图</option>
+                </select>
+
+                <label class="upload-btn">
+                    拍照 / 批量上传
+                    <input type="file" id="imageInput" accept="image/*" multiple>
+                </label>
+                <div id="loading" class="loading">正在进行深度扫描...</div>
+            </div>
+            <div class="steel-tag">STEEL THE SHOW</div>
+            <div class="preview-container" id="previewContainer"></div>
+        </div>
+
+        <div class="right-panel">
+            <div class="card" id="infoCard">
+                <div style="display:flex; gap:20px;">
+                    <div style="flex:1;">
+                        <label style="font-size:14px; display:block; margin-bottom:8px; font-weight:bold;">客户名称</label>
+                        <input type="text" id="customerName" class="edit-input" style="background:white; border:1px solid #cbd5e1; text-align:left; padding:12px;" value="散客" onfocus="this.select()">
+                    </div>
+                    <div style="flex:1;">
+                        <label style="font-size:14px; display:block; margin-bottom:8px; font-weight:bold;">结算单价 (元)</label>
+                        <input type="number" step="0.01" id="unitPrice" class="edit-input" style="background:white; border:1px solid #cbd5e1; text-align:left; padding:12px;" value="3.60" onfocus="this.select()" oninput="updateSummary()">
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" id="resultCard">
+                <h3 style="margin-top:0; font-size: 18px; border-bottom: 2px solid #2c2c2c; padding-bottom: 12px;">识别明细 (同列规格自动向下覆盖)</h3>
+                <div id="tableContainer"></div>
+                <div id="summaryContainer" class="summary-box"></div>
+                <button class="export-btn" onclick="exportToExcel()">一键导出动态凭证</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 人工切割模态框 -->
+    <div id="cropModal">
+        <div class="crop-header">
+            <h3>多列切分矫正</h3>
+            <p>请左右拖动红线放置在列缝隙处<br>(若只需切2列，可将多余红线拖到最边缘隐藏)</p>
+        </div>
+        <div class="crop-area" id="cropArea">
+            <img id="cropImage" src="">
+            <div class="split-line" id="line1" style="left: 33%;"></div>
+            <div class="split-line" id="line2" style="left: 66%;"></div>
+        </div>
+        <div class="crop-footer">
+            <button class="crop-btn btn-cancel" onclick="cancelCrop()">取消跳过</button>
+            <button class="crop-btn btn-confirm" onclick="confirmCrop()">确认切割并识别</button>
+        </div>
+    </div>
+
+    <script>
+        let userKey = localStorage.getItem("app_secret_key");
+        if (!userKey) {
+            userKey = prompt("请输入系统访问暗号：");
+            if (userKey) localStorage.setItem("app_secret_key", userKey);
+            else alert("无暗号将无法使用系统进行核算！");
+        }
+
+        const stdWeights = { "8": 0.45, "10": 0.617, "12": 0.888, "14": 1.21, "16": 1.58, "18": 2.0, "20": 2.47, "22": 2.986, "25": 3.856 };
+
+        function getWeight(specStr) {
+            let d = parseInt(specStr.replace('Φ', ''));
+            if (!isNaN(d) && d > 0) {
+                if (stdWeights[d]) return stdWeights[d];
+                return (d * d * 0.00617).toFixed(3); 
+            }
+            return "";
+        }
+
+        const imageInput = document.getElementById('imageInput');
+        const layoutContainer = document.getElementById('layoutContainer');
+        const tableContainer = document.getElementById('tableContainer');
+        const loading = document.getElementById('loading');
+        const previewContainer = document.getElementById('previewContainer');
+        const scanModeSelect = document.getElementById('scanMode');
+        
+        let currentFileResolve = null;
+        let isDragging = false;
+        let currentDragLine = null;
+
+        document.querySelectorAll('.split-line').forEach(line => {
+            line.addEventListener('mousedown', startDrag);
+            line.addEventListener('touchstart', startDrag, {passive: false});
+        });
+        document.addEventListener('mousemove', drag);
+        document.addEventListener('touchmove', drag, {passive: false});
+        document.addEventListener('mouseup', endDrag);
+        document.addEventListener('touchend', endDrag);
+
+        function startDrag(e) {
+            isDragging = true; currentDragLine = e.target;
+            if(e.type === 'touchstart') e.preventDefault();
+        }
+
+        function drag(e) {
+            if (!isDragging || !currentDragLine) return;
+            let cropArea = document.getElementById('cropArea');
+            let rect = cropArea.getBoundingClientRect();
+            let clientX = e.type === 'touchmove' ? e.touches[0].clientX : e.clientX;
+            let x = clientX - rect.left;
+            if (x < 0) x = 0;
+            if (x > rect.width) x = rect.width;
+            let percent = (x / rect.width) * 100;
+            currentDragLine.style.left = percent + '%';
+        }
+
+        function endDrag() { isDragging = false; currentDragLine = null; }
+
+        function showCropModal(file) {
+            return new Promise((resolve) => {
+                let url = URL.createObjectURL(file);
+                document.getElementById('cropImage').src = url;
+                document.getElementById('cropModal').style.display = 'flex';
+                // 恢复默认的切割线位置
+                document.getElementById('line1').style.left = '33%';
+                document.getElementById('line2').style.left = '66%';
+                currentFileResolve = resolve;
+            });
+        }
+
+        function confirmCrop() {
+            let cropArea = document.getElementById('cropArea');
+            let rect = cropArea.getBoundingClientRect();
+            let l1 = document.getElementById('line1').getBoundingClientRect().left - rect.left;
+            let l2 = document.getElementById('line2').getBoundingClientRect().left - rect.left;
+            let r1 = l1 / rect.width;
+            let r2 = l2 / rect.width;
+            
+            let validRatios = [];
+            // 如果红线拖到了左右边缘(小于3%或大于97%)，自动忽略该切线
+            if (r1 > 0.03 && r1 < 0.97) validRatios.push(r1.toFixed(4));
+            if (r2 > 0.03 && r2 < 0.97) validRatios.push(r2.toFixed(4));
+            
+            document.getElementById('cropModal').style.display = 'none';
+            if(currentFileResolve) currentFileResolve(validRatios.join(","));
+        }
+
+        function cancelCrop() {
+            document.getElementById('cropModal').style.display = 'none';
+            if(currentFileResolve) currentFileResolve(""); 
+        }
+
+        imageInput.addEventListener('change', async function(e) {
+            const files = e.target.files;
+            if (files.length === 0) return;
+
+            previewContainer.innerHTML = '';
+            for(let file of files) {
+                let img = document.createElement('img');
+                img.src = URL.createObjectURL(file);
+                previewContainer.appendChild(img);
+            }
+
+            let allMergedData = [];
+            let guessedCustomer = "散客";
+
+            layoutContainer.classList.remove('has-results');
+            
+            try {
+                for(let file of files) {
+                    let splitCoords = "";
+                    if (scanModeSelect.value === "manual") {
+                        splitCoords = await showCropModal(file);
+                    }
+
+                    loading.style.display = 'block';
+
+                    const formData = new FormData();
+                    formData.append('file', file);
+                    formData.append("password", localStorage.getItem("app_secret_key") || "");
+                    formData.append("mode", scanModeSelect.value);
+                    if(splitCoords) formData.append("split_x", splitCoords);
+
+                    const response = await fetch('/api/process_image', { method: 'POST', body: formData });
+                    const res = await response.json();
+                    
+                    loading.style.display = 'none';
+
+                    if (res.status === 'error') {
+                        if (res.msg === "暗号错误，拒绝访问！") {
+                            alert("暗号错误！请重新输入。");
+                            localStorage.removeItem("app_secret_key");
+                            location.reload();
+                        } else {
+                            alert("系统警告: \n" + res.msg); 
+                        }
+                        return;
+                    }
+
+                    if (res.status === 'success') {
+                        allMergedData = allMergedData.concat(res.data);
+                        if(res.customer_name && res.customer_name !== "散客") guessedCustomer = res.customer_name;
+                    }
+                }
+                
+                if(allMergedData.length > 0) {
+                    layoutContainer.classList.add('has-results');
+                    document.getElementById('customerName').value = guessedCustomer;
+                    renderTable(allMergedData);
+                    updateSummary(); 
+                } else {
+                    alert("单据中未能提取到任何有效的数据");
+                }
+            } catch (error) {
+                loading.style.display = 'none';
+                alert("网络断开，请检查后台服务！");
+            }
+        });
+
+        function updateRowWeight(tr, val) {
+            let weightInput = tr.querySelector('.val-weight');
+            let newWeight = getWeight(val);
+            if(weightInput && newWeight) weightInput.value = newWeight;
+        }
+
+        // 向下穿透覆盖本列，绝对不污染其他列
+        function formatSpec(inputElem) {
+            let val = inputElem.value.trim().replace('Φ', '');
+            if (!val || val === "未知") return;
+            
+            let finalSpec = val + 'Φ';
+            inputElem.value = finalSpec;
+            inputElem.classList.remove("unknown-spec");
+
+            let currentTr = inputElem.closest('tr');
+            updateRowWeight(currentTr, val);
+
+            let nextTr = currentTr.nextElementSibling;
+            while (nextTr) {
+                // 遇到列分割线，立刻停止覆盖
+                if (nextTr.querySelector('td[colspan="6"]')) {
+                    break;
+                }
+                let nextSpecInput = nextTr.querySelector('.val-spec');
+                if (nextSpecInput) {
+                    nextSpecInput.value = finalSpec;
+                    nextSpecInput.classList.remove("unknown-spec");
+                    updateRowWeight(nextTr, val);
+                }
+                nextTr = nextTr.nextElementSibling;
+            }
+            updateSummary();
+        }
+
+        function syncWeight(inputElem) {
+            let newVal = inputElem.value;
+            let tr = inputElem.closest('tr');
+            let specInput = tr.querySelector('.val-spec');
+            if (!specInput) return;
+            let targetSpec = specInput.value.trim();
+
+            const rows = document.querySelectorAll("#dataTable .data-row");
+            rows.forEach(row => {
+                let s = row.querySelector('.val-spec').value.trim();
+                if (s === targetSpec) {
+                    let wInput = row.querySelector('.val-weight');
+                    if (wInput && wInput !== inputElem) {
+                        wInput.value = newVal;
+                    }
+                }
+            });
+            updateSummary();
+        }
+
+        function checkLength(inputElem) {
+            const val = parseFloat(inputElem.value) || 0;
+            const warnIcon = inputElem.nextElementSibling;
+            if (warnIcon && warnIcon.classList.contains('len-warn')) {
+                warnIcon.style.display = val > 15 ? 'inline' : 'none';
+            }
+        }
+
+        function renderTable(dataArray) {
+            let html = `<table id="dataTable">
+                <thead>
+                    <tr><th>规格</th><th>算式</th><th>长度</th><th>条数</th><th>理重(kg)</th><th>删</th></tr>
+                </thead>
+                <tbody>`;
+            
+            let lastSpec = "未知"; 
+            let blocks = [];
+            let currentBlock = { title: "", items: [] };
+            
+            dataArray.forEach(item => {
+                if (item.type === 'divider') {
+                    if (currentBlock.title || currentBlock.items.length > 0) blocks.push(currentBlock);
+                    currentBlock = { title: item.val, items: [] };
+                } else {
+                    currentBlock.items.push(item);
+                }
+            });
+            if (currentBlock.title || currentBlock.items.length > 0) blocks.push(currentBlock);
+
+            blocks.forEach(block => {
+                if (block.title) {
+                    html += `<tr><td colspan="6" style="background-color: #f1f5f9; color: #475569; font-size: 13px; font-weight: bold; padding: 10px 0;">${block.title}</td></tr>`;
+                }
+                
+                let hasDataRow = false;
+                
+                block.items.forEach(item => {
+                    if (item.type === 'spec') {
+                        lastSpec = item.val;
+                    } else if (item.type === 'data' || item.spec) {
+                        hasDataRow = true;
+                        let specVal = (item.spec && item.spec !== "未知") ? item.spec : lastSpec;
+                        let exprVal = item.expr || "-";
+                        let lengthVal = item.length || "";
+                        let countVal = item.count || 0;
+                        let initWeight = getWeight(specVal.replace('Φ',''));
+                        let warnDisplay = parseFloat(lengthVal) > 15 ? 'inline' : 'none';
+                        let specClass = specVal === "未知" ? "edit-input val-spec unknown-spec" : "edit-input val-spec";
+
+                        html += `<tr class="data-row">
+                            <td><input type="text" class="${specClass}" value="${specVal}" onfocus="this.select()" onblur="formatSpec(this)" placeholder="填入数字"></td>
+                            <td><input type="text" class="edit-input val-expr" value="${exprVal}" onfocus="this.select()"></td>
+                            <td style="position:relative;">
+                                <input type="number" step="0.01" class="edit-input val-length" style="color:#059669;" value="${lengthVal}" onfocus="this.select()" oninput="checkLength(this); updateSummary()">
+                                <span class="len-warn warn-text" style="display:${warnDisplay}; position:absolute; right:2px; top:8px; pointer-events:none; font-size:12px;">⚠️</span>
+                            </td>
+                            <td><input type="number" class="edit-input val-count" value="${countVal}" onfocus="this.select()" oninput="updateSummary()"></td>
+                            <td><input type="number" step="0.001" class="edit-input val-weight" style="color:#b8860b;" value="${initWeight}" onfocus="this.select()" oninput="syncWeight(this)"></td>
+                            <td><button class="del-btn" onclick="deleteRow(this)">✖</button></td>
+                        </tr>`;
+                    }
+                });
+                
+                if (hasDataRow) {
+                    html += `<tr class="add-btn-tr"><td colspan="6" style="padding: 6px;">
+                        <button class="add-btn" onclick="insertRowBefore(this, '${lastSpec}')">➕ 在此处补填漏单</button>
+                    </td></tr>`;
+                }
+            });
+
+            html += `</tbody></table>`;
+            tableContainer.innerHTML = html;
+        }
+
+        function insertRowBefore(btn, defaultSpec) {
+            let trBtn = btn.closest('tr');
+            
+            let prevRow = trBtn.previousElementSibling;
+            if (prevRow && prevRow.classList.contains('data-row')) {
+                let specInput = prevRow.querySelector('.val-spec');
+                if (specInput) defaultSpec = specInput.value;
+            } else if (!defaultSpec || defaultSpec === "未知") {
+                defaultSpec = "未知";
+            }
+            
+            let initWeight = getWeight(defaultSpec.replace('Φ',''));
+            const rows = document.querySelectorAll("#dataTable .data-row");
+            for(let r of rows) {
+                if (r.querySelector('.val-spec').value === defaultSpec && defaultSpec !== "未知") {
+                    initWeight = r.querySelector('.val-weight').value;
+                    break;
+                }
+            }
+
+            let specClass = defaultSpec === "未知" ? "edit-input val-spec unknown-spec" : "edit-input val-spec";
+
+            const tr = document.createElement("tr");
+            tr.className = "data-row";
+            tr.innerHTML = `
+                <td><input type="text" class="${specClass}" value="${defaultSpec}" onfocus="this.select()" onblur="formatSpec(this)"></td>
+                <td><input type="text" class="edit-input val-expr" value="-" onfocus="this.select()"></td>
+                <td style="position:relative;">
+                    <input type="number" step="0.01" class="edit-input val-length" style="color:#059669;" value="" onfocus="this.select()" oninput="checkLength(this); updateSummary()">
+                    <span class="len-warn warn-text" style="display:none; position:absolute; right:2px; top:8px; pointer-events:none; font-size:12px;">⚠️</span>
+                </td>
+                <td><input type="number" class="edit-input val-count" value="1" onfocus="this.select()" oninput="updateSummary()"></td>
+                <td><input type="number" step="0.001" class="edit-input val-weight" style="color:#b8860b;" value="${initWeight}" onfocus="this.select()" oninput="syncWeight(this)"></td>
+                <td><button class="del-btn" onclick="deleteRow(this)">✖</button></td>
+            `;
+            trBtn.parentNode.insertBefore(tr, trBtn);
+            updateSummary();
+        }
+
+        function deleteRow(btn) {
+            const tr = btn.closest('tr');
+            if(tr) { tr.remove(); updateSummary(); }
+        }
+
+        function updateSummary() {
+            const rows = document.querySelectorAll("#dataTable .data-row");
+            let summary = {};
+            
+            rows.forEach(tr => {
+                let specStr = tr.querySelector('.val-spec').value.replace('Φ', '');
+                let len = parseFloat(tr.querySelector('.val-length').value) || 0;
+                let cnt = parseInt(tr.querySelector('.val-count').value) || 0;
+                let w = parseFloat(tr.querySelector('.val-weight').value) || 0;
+                
+                let d = parseInt(specStr);
+                if (!isNaN(d) && d > 0) {
+                    if (!summary[d]) summary[d] = { len: 0, weight: w };
+                    summary[d].len += len * cnt;
+                    summary[d].weight = w; 
+                }
+            });
+
+            const summaryContainer = document.getElementById('summaryContainer');
+            let specs = Object.keys(summary).sort((a,b) => parseInt(b) - parseInt(a));
+            
+            if (specs.length === 0) { summaryContainer.style.display = 'none'; return; }
+
+            let unitPrice = parseFloat(document.getElementById('unitPrice').value) || 0;
+            let html = `<h4>实时核算过程：</h4><ul>`;
+            let totalWeightAll = 0;
+            
+            specs.forEach(spec => {
+                let totLen = summary[spec].len;
+                let unitW = summary[spec].weight;
+                let weight = Math.floor(totLen * unitW + 0.5); 
+                totalWeightAll += weight;
+                html += `<li><strong>${spec}Φ：</strong>总长 ${totLen.toFixed(2)}m × 理重 ${unitW} = <strong>${weight} kg</strong></li>`;
+            });
+
+            let totalAmount = Math.floor(totalWeightAll * unitPrice); 
+            
+            html += `</ul><hr><ul>`;
+            html += `<li>总计重量：<strong>${totalWeightAll} kg</strong></li>`;
+            html += `<li>核算总金额：${totalWeightAll} kg × ${unitPrice.toFixed(2)} = <strong style="font-size:18px; color: #ef4444;">${totalAmount} 元</strong></li>`;
+            html += `</ul>`;
+
+            summaryContainer.innerHTML = html;
+            summaryContainer.style.display = 'block';
+        }
+
+        async function exportToExcel() {
+            let finalExportData = [];
+            const rows = document.querySelectorAll("#dataTable .data-row");
+            
+            rows.forEach(tr => {
+                finalExportData.push({
+                    spec: tr.querySelector('.val-spec').value,
+                    length: tr.querySelector('.val-length').value,
+                    count: parseInt(tr.querySelector('.val-count').value) || 0,
+                    weight: parseFloat(tr.querySelector('.val-weight').value) || 0
+                });
+            });
+
+            if(finalExportData.length === 0) { alert("表格为空！"); return; }
+            
+            const customerName = document.getElementById('customerName').value || "散客";
+            const unitPrice = parseFloat(document.getElementById('unitPrice').value) || 0;
+
+            const btn = document.querySelector('.export-btn');
+            btn.innerText = "生成凭证中...";
+            
+            try {
+                const response = await fetch('/api/export_excel', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        data: finalExportData,
+                        customer_name: customerName,
+                        unit_price: unitPrice
+                    })
+                });
+
+                if(!response.ok) throw new Error("导出失败");
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                
+                const now = new Date();
+                const timeStr = now.getFullYear().toString() + 
+                                (now.getMonth() + 1).toString().padStart(2, '0') + 
+                                now.getDate().toString().padStart(2, '0') + "_" + 
+                                now.getHours().toString().padStart(2, '0') + 
+                                now.getMinutes().toString().padStart(2, '0');
+                
+                a.download = `送货单_${customerName}_${timeStr}.xlsx`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(url);
+            } catch (err) {
+                alert("导出网络错误！");
+            } finally {
+                btn.innerText = "一键导出送货单据";
+            }
+        }
+    </script>
+</body>
+</html>
