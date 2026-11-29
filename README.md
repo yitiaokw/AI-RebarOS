@@ -46,9 +46,12 @@
 ## 4. 界面与架构展示
 
 <!-- 将你的 PPT 架构图和软件脱敏截图上传到仓库的 docs/ 文件夹后，替换下方图片路径即可展示 -->
-* 系统架构图：`docs/architecture.png`
-* 移动端切片与识别界面：`docs/mobile_ui.png`
-* 自动生成的标准 Excel 货单样例：`docs/excel_sample.png`
+* 系统架构图：`<img width="1920" height="873" alt="51a79801fd88a6bfd5b39b610190c114" src="https://github.com/user-attachments/assets/25219811-26a8-4383-9078-793c4f03d96c" />
+`
+* 移动端切片与识别界面：`<img width="1898" height="879" alt="image" src="https://github.com/user-attachments/assets/9bb3a30b-16e0-4651-bdc9-4f89aca6b528" />
+`
+* 自动生成的标准 Excel 货单样例：`<img width="784" height="518" alt="image 3" src="https://github.com/user-attachments/assets/a82d38fb-a5ca-4644-a128-1ba939dfb1fa" />
+`
 
 ---
 
