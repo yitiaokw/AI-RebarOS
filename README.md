@@ -50,8 +50,8 @@
 `
 * 移动端切片与识别界面：`<img width="1898" height="879" alt="image" src="https://github.com/user-attachments/assets/9bb3a30b-16e0-4651-bdc9-4f89aca6b528" />
 `
-* 自动生成的标准 Excel 货单样例：`<img width="784" height="518" alt="image 3" src="https://github.com/user-attachments/assets/a82d38fb-a5ca-4644-a128-1ba939dfb1fa" />
-`
+* 自动生成的标准 Excel 货单样例：<img width="784" height="518" alt="image 3" src="https://github.com/user-attachments/assets/a82d38fb-a5ca-4644-a128-1ba939dfb1fa" />
+
 
 ---
 
