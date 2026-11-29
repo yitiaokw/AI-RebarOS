@@ -26,7 +26,7 @@
 
 本项目根据现场不同使用场景设计了 **PC 桌面端** 与 **移动端 Web 版** 两套落地形态：
 
-* **移动端 Web 版（本公开仓库核心代码）**：基于 **FastAPI + HTML5** 构建，支持手机现场拍照上传、图片方向自动矫正、手动/自动多列切片及在线一键导出带公式的标准化 Excel 送货单。
+* **移动端 Web 版（核心代码）**：基于 **FastAPI + HTML5** 构建，支持手机现场拍照上传、图片方向自动矫正、手动/自动多列切片及在线一键导出带公式的标准化 Excel 送货单。
 * **PC 桌面端（本地部署版）**：基于 **PySide6** 构建交互界面，内置 **“云端高精度 API + 本地 ONNX（RapidOCR）离线引擎”主备双链路容灾机制**，在断网或 API 限频时毫秒级无感降级接管，并具备 120 天本地单据自动滚动备份能力。
 
 ### 核心技术与产品机制
@@ -44,12 +44,8 @@
 ---
 
 ## 4. 界面与架构展示
-
-<!-- 将你的 PPT 架构图和软件脱敏截图上传到仓库的 docs/ 文件夹后，替换下方图片路径即可展示 -->
-* 系统架构图：`<img width="1920" height="873" alt="51a79801fd88a6bfd5b39b610190c114" src="https://github.com/user-attachments/assets/25219811-26a8-4383-9078-793c4f03d96c" />
-`
-* 移动端切片与识别界面：`<img width="1898" height="879" alt="image" src="https://github.com/user-attachments/assets/9bb3a30b-16e0-4651-bdc9-4f89aca6b528" />
-`
+* 系统架构图：<img width="1920" height="873" alt="51a79801fd88a6bfd5b39b610190c114" src="https://github.com/user-attachments/assets/25219811-26a8-4383-9078-793c4f03d96c" />
+* 移动端切片与识别界面：<img width="1898" height="879" alt="image" src="https://github.com/user-attachments/assets/9bb3a30b-16e0-4651-bdc9-4f89aca6b528" />
 * 自动生成的标准 Excel 货单样例：<img width="784" height="518" alt="image 3" src="https://github.com/user-attachments/assets/a82d38fb-a5ca-4644-a128-1ba939dfb1fa" />
 
 
